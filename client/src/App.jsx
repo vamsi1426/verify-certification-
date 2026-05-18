@@ -4,6 +4,7 @@ import LandingPage from './pages/LandingPage';
 import VerifyPage from './pages/VerifyPage';
 import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
+import ForgotPassword from './pages/auth/ForgotPassword';
 
 import DashboardLayout from './pages/dashboard/DashboardLayout';
 import DashboardOverview from './pages/dashboard/DashboardOverview';
@@ -29,6 +30,7 @@ function App() {
         <Route path="/verify" element={<VerifyPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* Staff Dashboard Routes */}
         <Route path="/dashboard/staff" element={<DashboardLayout />}>

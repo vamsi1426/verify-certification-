@@ -1,10 +1,60 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, Lock, Shield, ArrowRight, Wallet } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Shield, ArrowRight, User, Building } from 'lucide-react';
 import AntigravityBackground from '../../components/AntigravityBackground';
 import Navbar from '../../components/Navbar';
+import { authAPI } from '../../services/api';
 
 const Signup = () => {
+    const [formData, setFormData] = useState({
+        name: '',
+        email: '',
+        password: '',
+        department: ''
+    });
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
+
+    const handleChange = (e) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+        setError('');
+    };
+
+    const handleSignup = async (e) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+
+        try {
+            const { data } = await authAPI.register(formData);
+            
+            // Store token and user info
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('user', JSON.stringify(data));
+
+            // Redirect to staff dashboard
+            navigate('/dashboard/staff');
+        } catch (err) {
+            setError(err.response?.data?.message || 'Registration failed. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const connectWallet = async () => {
+        if (typeof window.ethereum !== 'undefined') {
+            try {
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                setFormData({ ...formData, walletAddress: accounts[0] });
+            } catch {
+                setError('Failed to connect wallet.');
+            }
+        } else {
+            setError('MetaMask is not installed. Please install it to continue.');
+        }
+    };
+
     return (
         <div className="min-h-screen text-white font-inter relative overflow-hidden">
             <AntigravityBackground />
@@ -21,23 +71,42 @@ const Signup = () => {
                             <p className="text-slate-400">Create an account to manage certificates</p>
                         </div>
 
-                        <form className="space-y-5">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">First Name</label>
+                        {error && (
+                            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center">
+                                {error}
+                            </div>
+                        )}
+
+                        <form onSubmit={handleSignup} className="space-y-5">
+                            <div>
+                                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Full Name</label>
+                                <div className="relative">
                                     <input
                                         type="text"
-                                        className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-                                        placeholder="John"
+                                        name="name"
+                                        value={formData.name}
+                                        onChange={handleChange}
+                                        required
+                                        className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 pl-11 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                        placeholder="John Doe"
                                     />
+                                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                                 </div>
-                                <div>
-                                    <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Last Name</label>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Department</label>
+                                <div className="relative">
                                     <input
                                         type="text"
-                                        className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-                                        placeholder="Doe"
+                                        name="department"
+                                        value={formData.department}
+                                        onChange={handleChange}
+                                        required
+                                        className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 pl-11 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                        placeholder="Computer Science"
                                     />
+                                    <Building className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
                                 </div>
                             </div>
 
@@ -46,6 +115,10 @@ const Signup = () => {
                                 <div className="relative">
                                     <input
                                         type="email"
+                                        name="email"
+                                        value={formData.email}
+                                        onChange={handleChange}
+                                        required
                                         className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 pl-11 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                                         placeholder="staff@university.edu"
                                     />
@@ -58,6 +131,10 @@ const Signup = () => {
                                 <div className="relative">
                                     <input
                                         type="password"
+                                        name="password"
+                                        value={formData.password}
+                                        onChange={handleChange}
+                                        required
                                         className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 pl-11 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                                         placeholder="Create a strong password"
                                     />
@@ -66,11 +143,12 @@ const Signup = () => {
                             </div>
 
                             <button
-                                type="button"
-                                className="w-full py-4 rounded-xl font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all hover:-translate-y-1 flex items-center justify-center gap-2"
+                                type="submit"
+                                disabled={loading}
+                                className="w-full py-4 rounded-xl font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all hover:-translate-y-1 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                Create Account
-                                <ArrowRight size={18} />
+                                {loading ? 'Creating Account...' : 'Create Account'}
+                                {!loading && <ArrowRight size={18} />}
                             </button>
 
                             <div className="relative flex py-2 items-center">
@@ -81,10 +159,17 @@ const Signup = () => {
 
                             <button
                                 type="button"
-                                className="w-full py-3 rounded-xl font-medium text-white bg-white/5 border border-white/10 hover:bg-white/10 transition-all flex items-center justify-center gap-2"
+                                onClick={connectWallet}
+                                className={`w-full py-3 rounded-xl font-medium text-white border transition-all flex items-center justify-center gap-2 ${
+                                    formData.walletAddress 
+                                        ? 'bg-green-500/10 border-green-500/50 text-green-400' 
+                                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                                }`}
                             >
-                                <Wallet size={18} className="text-orange-400" />
-                                Connect MetaMask
+                                <span className="text-xl">🦊</span>
+                                {formData.walletAddress 
+                                    ? `Connected: ${formData.walletAddress.slice(0, 6)}...${formData.walletAddress.slice(-4)}` 
+                                    : 'Connect MetaMask'}
                             </button>
                         </form>
 
